@@ -11,7 +11,10 @@ jobs:
       - name: Unzip site into repo root
         run: |
           set -e
-          mkdir -p /tmp/site
+          mkdir -p /tmp/site /tmp/preserve/assets
+          for f in google*.html BingSiteAuth.xml pins.html; do [ -e "$f" ] && cp -a "$f" /tmp/preserve/ || true; done
+          [ -d assets/pins ] && cp -a assets/pins /tmp/preserve/assets/ || true
+          [ -d .github ] && cp -a .github /tmp/preserve/ || true
           unzip -o ecard-maker.zip -d /tmp/site
           echo "--- zip contents ---"
           find /tmp/site -maxdepth 2 | head -100
@@ -22,6 +25,9 @@ jobs:
           fi
           echo "Source dir: $SRC"
           cp -a "$SRC"/. .
+          cp -a /tmp/preserve/. .
+          ls -la google*.html BingSiteAuth.xml pins.html
+          ls assets/pins | head
           if [ ! -f sitemap.xml ]; then
             printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' '  <url><loc>https://huain12.github.io/ecard-maker/</loc></url>' '</urlset>' > sitemap.xml
           fi
