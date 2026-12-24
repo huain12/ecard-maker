@@ -1,0 +1,50 @@
+name: Generate Pinterest pins
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  pins:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet pillow
+      - name: Generate 10 pin images and gallery page
+        run: |
+          python3 - << 'PY'
+          from PIL import Image, ImageDraw, ImageFont
+          import os, textwrap
+          os.makedirs('assets/pins', exist_ok=True)
+          cats=[('Birthday Cards','birthday-cards',(124,58,237),(236,72,153)),('Wedding Cards','wedding-cards',(190,24,93),(249,115,22)),('Love Cards','love-cards',(220,38,38),(236,72,153)),('Eid Mubarak Cards','eid-mubarak-cards',(5,150,105),(14,165,233)),('Thank You Cards','thank-you-cards',(217,119,6),(220,38,38)),('Anniversary Cards','anniversary-cards',(147,51,234),(59,130,246)),('Good Morning Cards','good-morning-cards',(249,115,22),(234,179,8)),('Graduation Cards','graduation-cards',(37,99,235),(5,150,105)),('New Year Cards','new-year-cards',(17,24,39),(124,58,237)),('Friendship Cards','friendship-cards',(236,72,153),(249,115,22))]
+          def font(s,b=True):
+              p='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf' if b else '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
+              return ImageFont.truetype(p,s)
+          imgs=[]
+          for i,(title,slug,c1,c2) in enumerate(cats,1):
+              W,H=1000,1500
+              im=Image.new('RGB',(W,H),c1); d=ImageDraw.Draw(im,'RGBA')
+              for y in range(H):
+                  t=y/H; d.line([(0,y),(W,y)],fill=tuple(int(c1[k]+(c2[k]-c1[k])*t) for k in range(3)))
+              for x,y,r in [(120,180,90),(880,320,130),(180,1250,150),(850,1320,80)]: d.ellipse([x-r,y-r,x+r,y+r],fill=(255,255,255,45))
+              d.rounded_rectangle([70,420,930,1080],radius=48,fill=(255,255,255,235))
+              y=520
+              for line in textwrap.wrap(title,14):
+                  d.text((W/2,y),line,font=font(92),fill=(31,41,55),anchor='ma'); y+=115
+              d.text((W/2,y+30),'Free Animated E-Cards',font=font(52,False),fill=(107,114,128),anchor='ma')
+              d.text((W/2,1180),'Create yours free',font=font(64),fill=(255,255,255),anchor='ma')
+              d.text((W/2,1280),'huain12.github.io/ecard-maker',font=font(44,False),fill=(255,255,255),anchor='ma')
+              name=f'assets/pins/pin-{i}-{slug}.png'; im.save(name); imgs.append((title,slug,name))
+          html=['<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>E-Card Maker Pins</title></head><body><h1>Free E-Card Maker</h1>']
+          for title,slug,name in imgs: html.append(f'<a href="https://huain12.github.io/ecard-maker/categories/{slug}/"><img src="/{name}" alt="Free {title} - E-Card Maker" width="1000" height="1500"></a>')
+          html.append('</body></html>')
+          open('pins.html','w').write('\n'.join(html))
+          print('generated',len(imgs))
+          PY
+      - name: Commit pins
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/pins pins.html
+          git diff --cached --quiet || git commit -m "Add 10 Pinterest pin images and gallery"
+          git push
+          sed -i 's|src="/|src="|g' pins.html
