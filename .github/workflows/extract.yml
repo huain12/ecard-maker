@@ -1,0 +1,38 @@
+name: Extract site zip
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip site into repo root
+        run: |
+          set -e
+          mkdir -p /tmp/site
+          unzip -o ecard-maker.zip -d /tmp/site
+          echo "--- zip contents ---"
+          find /tmp/site -maxdepth 2 | head -100
+          SRC=/tmp/site
+          if [ ! -f "$SRC/index.html" ]; then
+            FOUND=$(find /tmp/site -maxdepth 3 -name index.html | head -1)
+            if [ -n "$FOUND" ]; then SRC=$(dirname "$FOUND"); fi
+          fi
+          echo "Source dir: $SRC"
+          cp -a "$SRC"/. .
+          if [ ! -f sitemap.xml ]; then
+            printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' '  <url><loc>https://huain12.github.io/ecard-maker/</loc></url>' '</urlset>' > sitemap.xml
+          fi
+          if [ ! -f robots.txt ]; then
+            printf 'User-agent: *\nAllow: /\nSitemap: https://huain12.github.io/ecard-maker/sitemap.xml\n' > robots.txt
+          fi
+          ls -la
+      - name: Commit extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Extract ecard-maker.zip site files to root"
+          git push
