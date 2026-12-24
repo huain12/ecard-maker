@@ -1,2 +1,2 @@
-# ecard-maker
-Free online E-Card Maker — create and share beautiful e-cards. Live: https://huain12.github.io/ecard-maker/
+# E-Card Maker
+Free animated greeting cards. 23 categories, 115 templates.
